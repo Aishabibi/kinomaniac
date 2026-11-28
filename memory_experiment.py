@@ -67,5 +67,7 @@ print(f"wrong year: {wrong_year} of {len(IDS)}")
 print(f"wrong minutes: {wrong_minutes} of {len(IDS)}")
 print(f"at least one wrong: {wrong_any} of {len(IDS)}")
 
-with open("memory_experiment.json", "w", encoding="utf-8") as f:
+out_file = "memory_experiment_" + model.replace(":", "-").replace("/", "-") + ".json"
+print("saved to", out_file)
+with open(out_file, "w", encoding="utf-8") as f:
     json.dump(rows, f, ensure_ascii=False, indent=2)

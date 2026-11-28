@@ -79,12 +79,14 @@ def print_films(parsed, by_id):
         print()
 
 
-def write_log(model, query, films, outcome, rejected, usage, seconds):
+def write_log(model, query, films, outcome, rejected, usage, seconds, status=None, ids=None):
     row = {
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
         "model": model,
         "request": {"query": query, "catalog_ids": [f["id"] for f in films]},
         "outcome": outcome,
+        "status": status,
+        "ids": ids or [],
         "seconds": round(seconds, 2),
     }
     if outcome == "invalid":
@@ -117,7 +119,7 @@ def pick(client, model, query, films):
         )
         usage = getattr(response, "usage", None)
         choice = response.choices[0]
-        if choice.message.refusal:
+        if getattr(choice.message, "refusal", None):
             outcome = "refusal"
         elif choice.finish_reason == "length":
             outcome = "length"
@@ -126,19 +128,18 @@ def pick(client, model, query, films):
         else:
             parsed = choice.message.parsed
             outcome, rejected = check(parsed, by_id)
-    
     except openai.APIConnectionError as error:
         outcome = "no_connection"
-        print("DETAIL:", error, "|", repr(error.__cause__))
     except openai.APIStatusError as error:
         outcome = f"error_{error.status_code}"
-        print("DETAIL:", error.response.text)
     except openai.LengthFinishReasonError:
         outcome = "length"
     except openai.ContentFilterFinishReasonError:
         outcome = "refusal"
     except ValidationError:
         outcome = "invalid"
+    except openai.APIError:
+        outcome = "error_api"
 
     ids = []
     if outcome == "ok":
@@ -146,7 +147,9 @@ def pick(client, model, query, films):
         print_films(parsed, by_id)
     else:
         print(MESSAGES.get(outcome, "Ошибка сервиса: " + outcome))
-    write_log(model, query, films, outcome, rejected, usage, time.time() - started)
+    status = parsed.status if parsed is not None else None
+    write_log(model, query, films, outcome, rejected, usage,
+              time.time() - started, status, ids)
     return outcome, ids
 
 

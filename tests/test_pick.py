@@ -29,6 +29,8 @@ def run(parsed, tmp_path, monkeypatch):
 def test_ok(tmp_path, monkeypatch):
     parsed = Choice(status="ok", reason="r", picks=[Pick(film_id="a1", why="w")])
     assert run(parsed, tmp_path, monkeypatch) == ("ok", ["a1"])
+    row = json.loads((tmp_path / "calls.jsonl").read_text(encoding="utf-8"))
+    assert row["status"] == "ok" and row["ids"] == ["a1"]
 
 
 def test_foreign_id(tmp_path, monkeypatch, capsys):
